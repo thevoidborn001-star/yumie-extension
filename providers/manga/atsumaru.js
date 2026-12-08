@@ -71,3 +71,38 @@ class Provider {
     } catch(e) { return []; }
   }
 }
+
+// ── Yumie host adapter ───────────────────────────────────────────────────────
+// The class above is the original Seanime-style provider (search/findChapters/
+// findChapterPages on a `Provider` instance). Yumie's JS runtime calls plain
+// top-level functions instead (getInfo/search/getDetail/getEpisodes/getPages),
+// so this thin shim is what Yumie actually invokes; it wraps the same class
+// without touching its scraping logic.
+var __p = new Provider();
+
+function getInfo() {
+  return { name: 'Atsumaru', lang: 'en', baseUrl: __p.api, type: 'manga', version: '1.1.3' };
+}
+
+async function search(query) {
+  var results = await __p.search({ query: query });
+  return results.map(function (r) {
+    return { id: r.id, title: r.title, url: r.id, cover: r.image, type: 'manga' };
+  });
+}
+
+async function getDetail(url) {
+  return { id: url, title: url, url: url, genres: [], episodes: [] };
+}
+
+async function getEpisodes(url) {
+  var chapters = await __p.findChapters(url);
+  return chapters.map(function (c) {
+    return { id: c.id, title: c.title, number: parseFloat(c.chapter) || 0, url: c.id };
+  });
+}
+
+async function getPages(chapterUrl) {
+  var pages = await __p.findChapterPages(chapterUrl);
+  return pages.map(function (p) { return { url: p.url, headers: p.headers }; });
+}

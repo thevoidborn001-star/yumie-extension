@@ -25,27 +25,43 @@ class Provider {
     return m ? m[1].replace('-', '.') : '0';
   }
 
+  _decode(v) {
+    return String(v||'').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"')
+      .replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').trim();
+  }
+
+  _strip(v) { return this._decode(String(v||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim(); }
+
   async search(opts) {
     const url = this.api + '/?s=' + encodeURIComponent(opts.query) + '&post_type=wp-manga&op=&author=&artist=&release=&adult=';
     try {
       const response = await fetch(url);
       if (!response.ok) return [];
-      const doc = LoadDoc(await response.text());
+      const html = await response.text();
       const mangas = []; const seen = {};
-      doc('div.row.c-tabs-item__content').each(function(_, el) {
-        const titleEl = el.find('.post-title a').first();
-        const title   = titleEl.text().trim();
-        const href    = (titleEl.attrs() || {}).href || '';
+      // Madara/wp-manga theme: one result card per `c-tabs-item__content` block.
+      const blockPat = /c-tabs-item__content[\s\S]*?(?=c-tabs-item__content|$)/gi;
+      const blocks = html.match(blockPat) || [];
+      for (const block of blocks) {
+        const titleM = block.match(/post-title[\s\S]*?<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
+        if (!titleM) continue;
+        const href = this._decode(titleM[1]);
+        const title = this._strip(titleM[2]);
         const mangaId = this.getMangaId(href);
-        if (!title || !mangaId || seen[mangaId]) return;
+        if (!title || !mangaId || seen[mangaId]) continue;
         seen[mangaId] = true;
-        const imgEl   = el.find('.tab-thumb img').first();
-        const attrs   = imgEl.attrs() || {};
-        const image   = attrs['data-src'] || attrs['data-lazy-src'] || attrs['data-backup'] || attrs.src;
-        const altText = el.find('.mg_alternative .summary-content').text();
-        const synonyms = altText ? altText.split(',').map(function(v) { return v.trim(); }).filter(Boolean) : undefined;
-        mangas.push({ id: mangaId, title: title, synonyms: synonyms, image: image });
-      }.bind(this));
+        const imgM = block.match(/tab-thumb[\s\S]*?<img\b[^>]*>/i);
+        let image;
+        if (imgM) {
+          const tag = imgM[0];
+          const srcM = tag.match(/data-src=["']([^"']+)["']/i)
+            || tag.match(/data-lazy-src=["']([^"']+)["']/i)
+            || tag.match(/data-backup=["']([^"']+)["']/i)
+            || tag.match(/\bsrc=["']([^"']+)["']/i);
+          if (srcM) image = this._decode(srcM[1]);
+        }
+        mangas.push({ id: mangaId, title: title, image: image });
+      }
       return mangas;
     } catch(e) { return []; }
   }
@@ -93,16 +109,54 @@ class Provider {
     try {
       const response = await fetch(url);
       if (!response.ok) return [];
-      const doc = LoadDoc(await response.text());
+      const html = await response.text();
       const pages = []; const seen = {};
-      doc('div.page-break img.wp-manga-chapter-img').each(function(_, el) {
-        const attrs = el.attrs() || {};
-        const imgUrl = attrs['data-src'] || attrs.src;
-        if (!imgUrl || seen[imgUrl]) return;
+      const imgPat = /<img\b[^>]*class=["'][^"']*\bwp-manga-chapter-img\b[^"']*["'][^>]*>/gi;
+      let m;
+      while ((m = imgPat.exec(html)) !== null) {
+        const tag = m[0];
+        const srcM = tag.match(/data-src=["']([^"']+)["']/i) || tag.match(/\bsrc=["']([^"']+)["']/i);
+        const imgUrl = srcM ? this._decode(srcM[1]) : '';
+        if (!imgUrl || seen[imgUrl]) continue;
         seen[imgUrl] = true;
         pages.push({ url: imgUrl, index: pages.length, headers: { 'Referer': this.api + '/' } });
-      }.bind(this));
+      }
       return pages;
     } catch(e) { return []; }
   }
+}
+
+// ── Yumie host adapter ───────────────────────────────────────────────────────
+// Yumie's JS runtime calls plain top-level functions (getInfo/search/
+// getDetail/getEpisodes/getPages); this shim wraps the class above, whose
+// scraping logic (search/findChapters/findChapterPages) is unchanged except
+// that `search`/`findChapterPages` now parse HTML with regex instead of the
+// Seanime-only `LoadDoc` DOM helper, which Yumie's runtime doesn't provide.
+var __p = new Provider();
+
+function getInfo() {
+  return { name: 'ZinManga', lang: 'en', baseUrl: __p.api, type: 'manga', version: '1.0.1' };
+}
+
+async function search(query) {
+  var results = await __p.search({ query: query });
+  return results.map(function (r) {
+    return { id: r.id, title: r.title, url: r.id, cover: r.image, type: 'manga' };
+  });
+}
+
+async function getDetail(url) {
+  return { id: url, title: url, url: url, genres: [], episodes: [] };
+}
+
+async function getEpisodes(url) {
+  var chapters = await __p.findChapters(url);
+  return chapters.map(function (c) {
+    return { id: c.id, title: c.title, number: parseFloat(c.chapter) || 0, url: c.id };
+  });
+}
+
+async function getPages(chapterUrl) {
+  var pages = await __p.findChapterPages(chapterUrl);
+  return pages.map(function (p) { return { url: p.url, headers: p.headers }; });
 }
