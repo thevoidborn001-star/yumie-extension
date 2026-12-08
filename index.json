@@ -173,9 +173,7 @@
       "formats": ["hls"],
       "minAppVersion": "1.0.0",
       "settings": []
-    }
-  ],
-  "manga": [
+    },
     {
       "id": "atsumaru",
       "name": "Atsumaru",
@@ -248,21 +246,6 @@
       "description": "English manga from ww2.mangafreak.me — HTML scraper with weserv.nl image proxy.",
       "author": "Pal",
       "website": "https://ww2.mangafreak.me",
-      "contentTypes": ["manga"],
-      "minAppVersion": "1.0.0"
-    },
-    {
-      "id": "dipland-mangafire",
-      "name": "MangaFire",
-      "version": "1.1.1",
-      "type": "manga",
-      "lang": "multi",
-      "file": "providers/manga/mangafire.js",
-      "logo": "icons/mangafire.png",
-      "nsfw": false,
-      "description": "Multi-language manga from mangafire.to — VRF-signed API (pure-JS 3-stage cipher), multi-scanlator, 15+ languages.",
-      "author": "dip-land",
-      "website": "https://mangafire.to",
       "contentTypes": ["manga"],
       "minAppVersion": "1.0.0"
     }

@@ -2,6 +2,14 @@
 
 Multi-provider anime and cinema extension repository for the [Yumie](https://github.com/thevoidborn001-star/yumie-extension) app. Each provider is a self-contained JavaScript file that runs inside Yumie's QuickJS extension sandbox and resolves real, playable HLS streams — no iframes, no WebViews.
 
+> **⚠️ Read [docs/PROVIDER_INVESTIGATION.md](docs/PROVIDER_INVESTIGATION.md#️-correction-2026-12-08--marketplace-bug--five-providers-flagged)
+> before trusting the tables below.** `megaplay`, `vidfast`, `vidnest`, and
+> `moviebox` decrypt or forge signed tokens against protections those sites
+> built on purpose, despite the "scrape"/"decode" wording in their rows here.
+> `dipland-mangafire` does the same (a forged request-signing scheme) and is
+> **not actually installable** — it's excluded from `index.json` for that
+> reason even though it's still listed in the tables below.
+
 ---
 
 ## Installation

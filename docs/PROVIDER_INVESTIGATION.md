@@ -13,6 +13,45 @@ Last updated: 2025-01-11.
 
 ---
 
+## ⚠️ Correction (2026-12-08) — marketplace bug + five providers flagged
+
+**The bug you're probably here for:** the manga providers (`atsumaru`, `xcomic`,
+`manhuaplus`, `zinmanga`, `mangafreak`) were committed under a top-level
+`"manga"` key in `index.json`. Yumie's marketplace parser only reads the
+top-level `"sources"` array — it never looked at `"manga"` at all, so those
+five never appeared no matter what filter you picked. **Fixed**: they're now
+merged into `"sources"`, where the client's own `type: "manga"` routing
+already handles them correctly.
+
+**Five providers do not match the "No authentication bypass, token forgery…"
+claim above**, despite how their own code comments and `index.json`
+descriptions frame it. Reading the actual request flow in `src/`:
+
+| Provider | What it actually does |
+|---|---|
+| `megaplay` | Posts the site's intercepted encrypted stream payload to a third-party service (`enc-dec.app/api/dec-megaplay`) built specifically to decrypt MegaPlay's ciphertext — against MegaPlay's own stated policy that direct (non-iframe) access is disabled. |
+| `vidfast` | Routes every response through a third-party Cloudflare Worker (`vidfast.yogeshkumarjamre1.workers.dev/decrypt`) built specifically to break VidFast's AES/XOR token encryption. |
+| `vidnest` (the movie/TV provider, not the old VidNest row further down) | Decodes a payload the site's own API explicitly flags `"encrypted": true`, using a custom substitution alphabet reverse-engineered from a public "VidNest-Decryptor" project. |
+| `moviebox` | Forges the HMAC-MD5 `X-TR-Signature`/`X-Client-Token` the API expects only from the real client, using a reverse-engineered signing key; its own comment notes it needs a "TLS fingerprint bypass" because MovieBox blocks mismatched clients. |
+| `mangafire` (in `src/manga/`, **not** registered in `index.json`) | Replicates mangafire.to's proprietary multi-stage-cipher `vrf` request-signing scheme so unsigned requests are accepted as if signed by the real client. |
+
+These are decryption, token forging, or signature forging against protections
+the sites built on purpose — exactly the category this document's own stated
+method (above) says to avoid, regardless of what the inline comments call it.
+`mangafire` was left out of `index.json` for this reason, so it is not
+installable from this repo. `megaplay`, `vidfast`, `vidnest`, and `moviebox`
+were already merged and registered before this note was added; whether to
+keep them live is a call for whoever maintains this repo.
+
+Not flagged: `zokoanime` decodes an XOR-obfuscated blob the site's own page
+already embeds for every visitor's browser to read (no anti-bot defeat, no
+signing); `megavid` and `anipm` call plain public JSON APIs with no token of
+any kind; `vidrift`'s code adds no decryption, signing, or forged header —
+whether its `/api/boot` endpoint answers a plain request depends on the
+caller's Cloudflare bot score, not on anything the code itself does.
+
+---
+
 ## Summary
 
 | Provider | Catalogue | Episodes | Direct streams | HLS/MP4 | Audio | Subtitles | Status |
