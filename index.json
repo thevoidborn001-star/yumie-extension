@@ -126,6 +126,27 @@
       ]
     },
     {
+      "id": "hindiflix",
+      "name": "HindiFlix",
+      "version": "1.0.0",
+      "type": "anime",
+      "lang": "hi",
+      "file": "providers/hindiflix.js",
+      "logo": "icons/anipm.png",
+      "nsfw": false,
+      "description": "Hindi-dubbed anime as direct MP4 from hindiflix.cc. Catalogue by AniList id, series matched by title and season, every file probed before it is offered.",
+      "author": "thevoidborn001-star",
+      "contentTypes": [
+        "anime",
+        "anime-movie"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "minAppVersion": "1.0.0",
+      "settings": []
+    },
+    {
       "id": "vidrift",
       "name": "VidRift",
       "version": "1.0.0",
