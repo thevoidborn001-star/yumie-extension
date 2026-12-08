@@ -1,0 +1,10 @@
+{
+  "name": "yumie-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/",
+    "test:offline": "node scripts/build.mjs && OFFLINE=1 node --test test/"
+  }
+}
