@@ -277,7 +277,7 @@ function getVideoSources(episodeUrl, opts) {
   var m = String(episodeUrl).match(/anime\/(\d+)\/(\d+)/);
   if (!m) return Promise.resolve([]);
   var api = SITE + '/api/anime/play?anilistId=' + m[1] + '&episode=' + m[2] + '&audio=ja';
-  return YL.getJson(api, { timeoutMs: 25000 }).then(function (d) {
+  return YL.getJson(api, { timeoutMs: 6500, retries: 0 }).then(function (d) {
     if (!d || !d.success) return [];
     return _toSources(d, 'ja');
   });

@@ -6,7 +6,7 @@
     {
       "id": "aniflow",
       "name": "AniFlow",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "anime",
       "lang": "multi",
       "file": "providers/aniflow.js",
@@ -22,7 +22,7 @@
     {
       "id": "aniflow-cinema",
       "name": "AniFlow Cinema",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "movie",
       "lang": "multi",
       "file": "providers/aniflow-cinema.js",

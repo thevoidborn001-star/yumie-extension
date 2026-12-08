@@ -274,7 +274,7 @@ function getVideoSources(episodeUrl, opts) {
   var api = p.kind === 'tv'
     ? SITE + '/api/tv/play?tmdbId=' + p.id + '&season=' + p.season + '&episode=' + p.episode + '&audio=en'
     : SITE + '/api/movie/play?tmdbId=' + p.id + '&audio=en';
-  return YL.getJson(api, { timeoutMs: 25000 }).then(function (d) {
+  return YL.getJson(api, { timeoutMs: 6500, retries: 0 }).then(function (d) {
     if (!d || !d.success) return [];
     return _toSources(d);
   });
