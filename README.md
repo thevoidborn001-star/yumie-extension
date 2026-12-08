@@ -18,6 +18,8 @@ Yumie will list all available providers. Tap **Install** on any you want.
 
 ## Providers
 
+### Streaming providers
+
 | ID | Name | Content | Direct streams | Catalogue | Audio | Subtitles | Status |
 |---|---|---|---|---|---|---|---|
 | `aniflow` | AniFlow | Anime | ✅ Open JSON API | AniList | ja, en, hi, ta, te, kn, it + more | WebVTT up to 8 langs | **Working** |
@@ -30,6 +32,19 @@ Yumie will list all available providers. Tap **Install** on any you want.
 | `moviebox` | MovieBox | Movies + TV | ✅ HMAC-MD5 signed aoneroom.com API | Native API | en (multi-dub via subject IDs) | SRT/VTT via `/get-ext-captions` | **Working** |
 | `vidnest` | VidNest | Movies + TV + Anime | ✅ Custom-alphabet base64 decode | TMDB | en | VTT from track list | **Working** |
 | `vidfast` | VidFast | Movies + TV | ✅ AES-CBC+XOR via CF Worker | TMDB | en | VTT from track list | **Working** |
+
+---
+
+### Manga providers
+
+| ID | Name | Site | Languages | Search | Chapters | Pages | Multi-scanlator | Status |
+|---|---|---|---|---|---|---|---|---|
+| `atsumaru` | Atsumaru | atsu.moe | en | Typesense API | `/api/manga/allChapters` | `/api/read/chapter` | ❌ | **Working** |
+| `xcomic` | xComic | xcomic.me | en | HTML scrape | Source/chapter scrape | HTML image scrape | ❌ | **Working** |
+| `manhuaplus` | ManhuaPlus | manhuaplus.top | en | HTML scrape | HTML anchor scrape | AJAX `/ajax/image/list/chap` | ❌ | **Working** |
+| `zinmanga` | ZinManga | zinmanga.net | en | WP manga search | REST `/api/comics/{id}/chapters` | HTML `img.wp-manga-chapter-img` | ❌ | **Working** |
+| `mangafreak` | MangaFreak | ww2.mangafreak.me | en | HTML scrape + weserv proxy | HTML chapter list | HTML `div.mySlides img` | ❌ | **Working** |
+| `dipland-mangafire` | MangaFire | mangafire.to | multi (15+) | VRF-signed JSON API | Paginated chapter API per language | `/api/chapters/{id}` | ✅ | **Working** |
 
 ### Provider details
 
@@ -63,6 +78,8 @@ Yumie will list all available providers. Tap **Install** on any you want.
 | Anime movies | aniflow, megaplay, zokoanime, megavid, anipm, vidrift |
 | Live-action movies | aniflow-cinema, vidrift, moviebox, vidnest, vidfast |
 | Live-action TV | aniflow-cinema, vidrift, moviebox, vidnest, vidfast |
+| Manga (English) | atsumaru, xcomic, manhuaplus, zinmanga, mangafreak |
+| Manga (Multi-language) | dipland-mangafire |
 
 ---
 
@@ -156,8 +173,18 @@ src/
   moviebox.src.js           MovieBox HMAC-MD5 signed API
   vidnest.src.js            VidNest custom-alphabet base64 decoder
   vidfast.src.js            VidFast AES-CBC+XOR via CF Worker
-providers/                  Built files (generated — do not edit directly)
+  manga/
+    atsumaru.src.js         Atsumaru manga (atsu.moe)
+    xcomic.src.js           xComic manga (xcomic.me)
+    manhuaplus.src.js       ManhuaPlus manhua (manhuaplus.top)
+    zinmanga.src.js         ZinManga (zinmanga.net)
+    mangafreak.src.js       MangaFreak (ww2.mangafreak.me)
+    mangafire.src.js        MangaFire multi-lang VRF (mangafire.to)
+providers/                  Built streaming providers (generated)
+  manga/                    Built manga providers (generated)
 icons/                      Provider logos
+public/
+  logo.png                  Repository logo
 test/
   harness.mjs               VM sandbox loader, HLS verifier
   providers.test.mjs        All provider tests (offline mocked + live)
@@ -166,7 +193,7 @@ scripts/
   probe.mjs                 Development probe script (run locally, not in CI)
 docs/
   PROVIDER_INVESTIGATION.md Per-provider investigation notes and evidence
-index.json                  Marketplace manifest
+index.json                  Marketplace manifest (sources + manga sections)
 ```
 
 ---
