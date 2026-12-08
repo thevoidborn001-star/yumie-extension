@@ -26,6 +26,10 @@ Yumie will list all available providers. Tap **Install** on any you want.
 | `zokoanime` | ZokoAnime | Anime | ✅ XOR-decoded page payload | AniList via MAL id | ja (sub), en (dub) | VTT from payload | **Working** |
 | `megavid` | Megavid | Anime | ✅ Direct JSON API | AniList | ja (sub), en (dub) | VTT from track list | **Working** |
 | `anipm` | AniPM | Anime | ✅ Settlar session flow | AniList | ja (sub), en (dub) | VTT from Settlar | **Working** |
+| `vidrift` | VidRift | Movies + TV + Anime | ✅ Open `/api/boot` endpoint | TMDB + AniList | Original, en, hi, ta, te, fr, ru, es, ar + more | — | **Working** |
+| `moviebox` | MovieBox | Movies + TV | ✅ HMAC-MD5 signed aoneroom.com API | Native API | en (multi-dub via subject IDs) | SRT/VTT via `/get-ext-captions` | **Working** |
+| `vidnest` | VidNest | Movies + TV + Anime | ✅ Custom-alphabet base64 decode | TMDB | en | VTT from track list | **Working** |
+| `vidfast` | VidFast | Movies + TV | ✅ AES-CBC+XOR via CF Worker | TMDB | en | VTT from track list | **Working** |
 
 ### Provider details
 
@@ -41,16 +45,24 @@ Yumie will list all available providers. Tap **Install** on any you want.
 
 **AniPM** (`anipm`) — Anime via [ani.pm](https://ani.pm) (or [ani.nz](https://ani.nz) — configurable). Multi-step Settlar session flow: search → episode list → playback bootstrap → Settlar session → embed session → `.m3u8`. Supports sub, dub, hard-sub, and Crunchyroll server variants.
 
+**VidRift** (`vidrift`) — Movies, TV and anime via [embed.vidrift.net](https://embed.vidrift.net). The `/api/boot/movie/{tmdbId}` and `/api/boot/tv/{tmdbId}/{season}/{episode}` endpoints are entirely open — no token, no cookie, no Origin header needed. Returns `evionUrl` (direct HLS) and `orionStreams[]` with one direct MP4/HLS stream per audio language: Original, Hindi, English, Tamil, Telugu, French, Russian, Spanish, Arabic and more. Anime is resolved via AniList→TMDB title search.
+
+**MovieBox** (`moviebox`) — Movies and TV via [moviebox.ph](https://moviebox.ph) / aoneroom.com. Uses an HMAC-MD5 signed Android app API (key is a public constant from the APK and the open-source reference implementation). Bootstraps a short-lived Bearer token from a public endpoint. Stream resolution tries multiple web CDN mirror domains then falls back to the native signed CDN. Up to 1080p MP4 and DASH adaptive streams.
+
+**VidNest** (`vidnest`) — Movies and TV via [vidnest.fun](https://vidnest.fun). Calls `new.vidnest.fun/moviebox/{movie|tv}/…`. Responses are either plain JSON or encrypted with a custom base64 alphabet (`RB0fpH8ZEyVLkv7c2i6MAJ5u3IKFDxlS1NTsnGaqmXYdUrtzjwObCgQP94hoeW+/=`). Full decoder implemented in pure JS. Anime supported via HiAnime and AnimePahe providers.
+
+**VidFast** (`vidfast`) — Movies and TV via [vidfast.vc](https://vidfast.vc). AES-CBC + XOR encryption delegated to a public Cloudflare Worker (`vidfast.yogeshkumarjamre1.workers.dev`) that handles `/route-config`, `/generate`, and `/decrypt`. Up to 4K HLS on the vFast server.
+
 ---
 
 ## Supported content types
 
 | Type | Providers |
 |---|---|
-| Anime (TV series) | aniflow, megaplay, zokoanime, megavid, anipm |
-| Anime movies | aniflow, megaplay, zokoanime, megavid, anipm |
-| Live-action movies | aniflow-cinema |
-| Live-action TV | aniflow-cinema |
+| Anime (TV series) | aniflow, megaplay, zokoanime, megavid, anipm, vidrift |
+| Anime movies | aniflow, megaplay, zokoanime, megavid, anipm, vidrift |
+| Live-action movies | aniflow-cinema, vidrift, moviebox, vidnest, vidfast |
+| Live-action TV | aniflow-cinema, vidrift, moviebox, vidnest, vidfast |
 
 ---
 
@@ -77,15 +89,17 @@ Every provider resolves a real `.m3u8` HLS master playlist URL. Yumie's native p
 
 ## Audio and subtitle capabilities
 
-| Feature | AniFlow | AniFlow Cinema | MegaPlay | ZokoAnime | Megavid | AniPM |
-|---|---|---|---|---|---|---|
-| Multi-audio HLS manifest | ✅ (Katana Multi: 6 tracks) | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Separate sub/dub streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Japanese audio | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Hindi / Tamil / Telugu | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| English dub | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| WebVTT subtitles | ✅ (up to 8 langs) | ✅ | ✅ | ✅ | ✅ | ✅ |
-| In-manifest subtitles | ✅ (TV) | ✅ (TV) | ❌ | ❌ | ❌ | ✅ (Beta) |
+| Feature | AniFlow | AniFlow Cinema | MegaPlay | ZokoAnime | Megavid | AniPM | VidRift | MovieBox | VidNest | VidFast |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Multi-audio HLS manifest | ✅ (Katana Multi: 6 tracks) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Separate sub/dub streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Japanese audio | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ (Original) | ❌ | ❌ | ❌ |
+| Hindi / Tamil / Telugu | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| French / Russian / Spanish | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| English dub | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Up to 4K | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (vFast) |
+| WebVTT / SRT subtitles | ✅ (up to 8 langs) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ (SRT) | ✅ | ✅ |
+| In-manifest subtitles | ✅ (TV) | ✅ (TV) | ❌ | ❌ | ❌ | ✅ (Beta) | ❌ | ❌ | ❌ | ❌ |
 
 ---
 
@@ -138,6 +152,10 @@ src/
   zokoanime.src.js          ZokoAnime XOR-decode scraper
   megavid.src.js            Megavid JSON source
   anipm.src.js              AniPM Settlar-session source
+  vidrift.src.js            VidRift open /api/boot scraper
+  moviebox.src.js           MovieBox HMAC-MD5 signed API
+  vidnest.src.js            VidNest custom-alphabet base64 decoder
+  vidfast.src.js            VidFast AES-CBC+XOR via CF Worker
 providers/                  Built files (generated — do not edit directly)
 icons/                      Provider logos
 test/
